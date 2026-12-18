@@ -1,395 +1,423 @@
 <!DOCTYPE html>
 <html lang="ro">
 <head>
-  <meta charset="utf-8" />
-  <title>Family Calendar</title>
-  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Mod StandBy - Ceas & Widgeturi</title>
   <style>
-    :root{
-      --bg:#0f172a; --panel:#1e293b; --card:#111827; --text:#E7ECF2;
-      --accent:#3b82f6;
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
     }
-    body{margin:0;font-family:Inter,Arial,Helvetica,sans-serif;background:var(--bg);color:var(--text);transition: background .25s,color .25s;}
-    body.light{ --bg:#f9fafb; --panel:#e5e7eb; --card:#f3f4f6; --text:#111827; --accent:#2563eb; }
 
-    header{background:var(--panel); padding:18px 12px; text-align:center;}
-    header h1{margin:0; font-size:20px;}
-    header p{margin:6px 0 0; opacity:.9; font-size:13px;}
+    body {
+      background-color: #000000;
+      color: #e0e0e0;
+      height: 100vh;
+      width: 100vw;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 5vw;
+      position: relative;
+      user-select: none;
+    }
 
-    .container{padding:14px; max-width:1100px; margin:0 auto;}
-    h2{margin:12px 0 8px; font-size:16px;}
+    /* Indicatori de pagină din stânga */
+    .dots-left {
+      position: fixed;
+      left: 28px;
+      top: 50%;
+      transform: translateY(-50%);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
 
-    /* daily checks */
-    .daily-checks{ display:flex; gap:18px; justify-content:center; margin-bottom:12px; padding:8px;border-radius:10px;background:var(--panel); }
-    .daily-checks label{font-size:14px; cursor:pointer; display:flex; align-items:center; gap:8px;}
+    .dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background-color: #444;
+      transition: background-color 0.3s, transform 0.3s;
+    }
 
-    /* event card */
-    .event{ position:relative; background:var(--card); border-radius:12px; padding:10px 14px; margin:8px 0; display:flex; justify-content:space-between; align-items:center; gap:12px; box-sizing:border-box; }
-    .event::before{ content:""; position:absolute; left:0; top:0; bottom:0; width:8px; border-radius:8px 0 0 8px; }
-    .event.mama::before{ background: hotpink; }
-    .event.tata::before{ background: orange; }
-    .event.eu::before{ background: lightgreen; }
-    .event.mama.tata::before{ background: linear-gradient(to bottom, hotpink 50%, orange 50%); }
-    .event.mama.eu::before{ background: linear-gradient(to bottom, hotpink 50%, lightgreen 50%); }
-    .event.tata.eu::before{ background: linear-gradient(to bottom, orange 50%, lightgreen 50%); }
+    .dot.active {
+      background-color: #ffffff;
+      transform: scale(1.2);
+    }
 
-    .event .left{ display:flex; flex-direction:column; gap:6px; max-width:72%; }
-    .event .title{ font-weight:700; word-break:break-word; }
-    .event .meta{ font-size:13px; opacity:.85; }
+    /* Zona din stânga: Ceas, Dată, Baterie */
+    .left-panel {
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      padding-left: 40px;
+      flex: 1.2;
+    }
 
-    .actions{ display:flex; gap:8px; align-items:center; }
-    .actions button{ background:transparent; border:none; color:inherit; font-size:18px; cursor:pointer; padding:6px; border-radius:8px; }
+    .clock {
+      font-size: clamp(5rem, 15vw, 13rem);
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      line-height: 1;
+      color: #d1d3d4;
+      display: flex;
+      align-items: center;
+    }
 
-    /* done style (white background) */
-    .event.done{ background:#ffffff !important; color:#000000 !important; }
-    .event.done .meta{ opacity:0.8; color: #111; }
-    body.light .event.done{ background:#ffffff !important; color:#000 !important; }
+    .colon {
+      color: #555;
+      margin: 0 4px;
+      animation: blink 2s infinite;
+    }
 
-    /* containers */
-    .list{ margin-bottom:10px; }
-    .preview{ background:var(--panel); padding:12px; border-radius:12px; margin-top:10px; display:none; }
-    .preview.visible{ display:block; }
+    @keyframes blink {
+      0%, 49% { opacity: 1; }
+      50%, 100% { opacity: 0.3; }
+    }
 
-    /* side menu (add form) */
-    .toggle-btn{ position:fixed; top:12px; right:12px; z-index:1200; background:var(--accent); color:white; border-radius:12px; padding:10px 12px; cursor:pointer; font-weight:700; box-shadow:0 6px 14px rgba(0,0,0,.25); }
-    .panel{ position:fixed; right:-340px; top:0; width:340px; height:100vh; background:var(--panel); box-shadow:-6px 0 28px rgba(0,0,0,.35); padding:16px; transition:right .28s; z-index:1100; display:flex; flex-direction:column; gap:12px; overflow:auto; }
-    .panel.open{ right:0; }
-    .panel h3{ margin:0; }
-    .panel label{ font-size:13px; margin-top:8px; display:block; opacity:.95; }
-    .panel input, .panel select, .panel button, .panel .small{ width:100%; padding:10px; border-radius:12px; border:none; box-sizing:border-box; }
-    .panel .group{ display:flex; gap:8px; }
-    .panel .group select, .panel .group input[type="datetime-local"]{ flex:1; }
+    .date-text {
+      margin-top: 24px;
+      font-size: clamp(1.2rem, 2.5vw, 2rem);
+      letter-spacing: 0.18em;
+      color: #b0b3b8;
+      text-transform: uppercase;
+    }
 
-    .panel button.primary{ background:#10b981; color:white; font-weight:700; }
-    .panel button.row{ background:var(--accent); color:white; border-radius:12px; padding:10px; font-weight:700; cursor:pointer; }
+    .battery-text {
+      margin-top: 28px;
+      font-size: clamp(1rem, 2vw, 1.6rem);
+      letter-spacing: 0.1em;
+      color: #6c7075;
+    }
 
-    footer{ height:56px; display:flex; align-items:center; justify-content:center; gap:10px; padding-bottom:8px; color:var(--text); opacity:.95; }
+    /* Zona din dreapta: Widgeturi */
+    .right-panel {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      padding-right: 40px;
+      position: relative;
+      height: 80vh;
+    }
 
-    /* small scrollbar for panel */
-    .panel::-webkit-scrollbar{ width:8px; } .panel::-webkit-scrollbar-thumb{ background:rgba(255,255,255,0.06); border-radius:8px; }
+    .widget-container {
+      width: 100%;
+      max-width: 420px;
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+    }
 
-    /* confetti */
-    .confetti{ position:fixed; top:-20px; z-index:2200; pointer-events:none; }
+    .widget {
+      position: absolute;
+      width: 100%;
+      opacity: 0;
+      pointer-events: none;
+      transform: translateY(20px) scale(0.96);
+      transition: all 0.4s cubic-bezier(0.25, 0.8, 0.25, 1);
+    }
 
-    /* responsive */
-    @media (max-width:900px){
-      .panel{ width:92%; right:-100%; border-radius:0; }
-      .panel.open{ right:0; }
+    .widget.active {
+      opacity: 1;
+      pointer-events: all;
+      transform: translateY(0) scale(1);
+    }
+
+    /* Widget 1: Calendar */
+    .calendar-card {
+      padding: 20px 10px;
+    }
+
+    .calendar-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 24px;
+    }
+
+    .month-title {
+      color: #84e01b;
+      font-size: 1.5rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    .cal-nav button {
+      background: transparent;
+      border: none;
+      color: #aaa;
+      font-size: 1.5rem;
+      cursor: pointer;
+      padding: 4px 10px;
+      transition: color 0.2s;
+    }
+
+    .cal-nav button:hover {
+      color: #fff;
+    }
+
+    .calendar-grid {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 12px 6px;
+      text-align: center;
+    }
+
+    .day-name {
+      color: #9aa0a6;
+      font-size: 0.9rem;
+      font-weight: 600;
+      margin-bottom: 8px;
+    }
+
+    .day-num {
+      font-size: 1.05rem;
+      color: #e0e0e0;
+      width: 36px;
+      height: 36px;
+      line-height: 36px;
+      margin: 0 auto;
+      border-radius: 50%;
+    }
+
+    .day-num.muted {
+      color: #555;
+    }
+
+    .day-num.today {
+      background-color: #84e01b;
+      color: #000000;
+      font-weight: 700;
+    }
+
+    /* Widget 2: Media Card */
+    .media-card {
+      background: radial-gradient(circle at 20% 20%, #3a4033 0%, #1d2220 55%, #11181c 100%);
+      border-radius: 36px;
+      height: 520px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.7);
+      border: 1px solid rgba(255, 255, 255, 0.05);
+    }
+
+    .media-buttons {
+      display: flex;
+      gap: 32px;
+      align-items: flex-start;
+    }
+
+    .media-item {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+      cursor: pointer;
+      text-decoration: none;
+      color: #dcdcdc;
+      font-size: 0.85rem;
+      text-align: center;
+      width: 80px;
+      transition: transform 0.2s;
+    }
+
+    .media-item:hover {
+      transform: scale(1.08);
+    }
+
+    .icon-circle {
+      width: 52px;
+      height: 52px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.5rem;
+    }
+
+    .yt-music {
+      background-color: #ff0000;
+      color: white;
+      box-shadow: 0 0 0 5px #ffffff;
+    }
+
+    .add-media {
+      background-color: rgba(255, 255, 255, 0.12);
+      color: white;
+      font-size: 1.8rem;
+      font-weight: 300;
+    }
+
+    /* Indicatori din dreapta pentru schimbare widget */
+    .dots-right {
+      position: fixed;
+      right: 24px;
+      top: 50%;
+      transform: translateY(-50%);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      cursor: pointer;
+    }
+
+    .dots-right .dot {
+      cursor: pointer;
+    }
+
+    /* Butoane flotante jos */
+    .bottom-controls {
+      position: fixed;
+      bottom: 24px;
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+
+    .icon-btn {
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      background-color: rgba(255, 255, 255, 0.12);
+      border: none;
+      color: #e0e0e0;
+      font-size: 1.1rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+
+    .icon-btn:hover {
+      background-color: rgba(255, 255, 255, 0.22);
+    }
+
+    .home-bar {
+      position: fixed;
+      bottom: 10px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 140px;
+      height: 4px;
+      background-color: #ffffff;
+      border-radius: 2px;
+      opacity: 0.9;
+    }
+
+    /* Responsivitate pentru telefoane / ecrane înguste */
+    @media (max-width: 850px) {
+      body {
+        flex-direction: column;
+        justify-content: center;
+        gap: 30px;
+        padding: 20px;
+      }
+      .left-panel {
+        padding-left: 0;
+        align-items: center;
+        text-align: center;
+        flex: none;
+      }
+      .right-panel {
+        padding-right: 0;
+        width: 100%;
+        height: 420px;
+        justify-content: center;
+        flex: none;
+      }
+      .media-card {
+        height: 360px;
+      }
+      .dots-left {
+        display: none;
+      }
     }
   </style>
 </head>
 <body>
-  <div class="toggle-btn" id="openMenu">☰</div>
 
-  <div class="panel" id="panel">
-    <h3>Meniu</h3>
+  <!-- Puncte decor stânga -->
+  <div class="dots-left">
+    <div class="dot active"></div>
+    <div class="dot"></div>
+    <div class="dot"></div>
+    <div class="dot"></div>
+    <div class="dot"></div>
+    <div class="dot"></div>
+  </div>
 
-    <button class="row" id="showAddBtn">Adaugă activitate</button>
-    <button class="row" id="showDoneBtn">Vezi activități bifate</button>
-    <button class="row" id="toggleWeekBtn">Săptămâna aceasta</button>
-    <button class="row" id="themeBtn">Schimbă fundal</button>
+  <!-- Ceas, Dată, Baterie -->
+  <div class="left-panel">
+    <div class="clock" id="clock">
+      <span id="hours">23</span>
+      <span class="colon">:</span>
+      <span id="minutes">02</span>
+    </div>
+    <div class="date-text" id="date">VIN. • 18 DEC.</div>
+    <div class="battery-text" id="battery">100%</div>
+  </div>
 
-    <hr/>
+  <!-- Widgeturi dreapta -->
+  <div class="right-panel">
+    <div class="widget-container">
 
-    <div id="addArea" style="display:none;">
-      <label>Descriere</label>
-      <input id="titleInput" placeholder="Titlu..." />
-      <label>Dată & oră</label>
-      <input id="datetimeInput" type="datetime-local" />
-      <label>Persoane (poți alege 2)</label>
-      <div class="group">
-        <select id="person1"><option value="mama">Mama</option><option value="tata">Tata</option><option value="eu">Eu</option></select>
-        <select id="person2"><option value="">— nimeni —</option><option value="mama">Mama</option><option value="tata">Tata</option><option value="eu">Eu</option></select>
+      <!-- Widget 1: Calendar -->
+      <div class="widget active" id="widget-0">
+        <div class="calendar-card">
+          <div class="calendar-header">
+            <div class="month-title" id="cal-month">DECEMBRIE</div>
+            <div class="cal-nav">
+              <button onclick="changeMonth(-1)">&#10094;</button>
+              <button onclick="changeMonth(1)">&#10095;</button>
+            </div>
+          </div>
+          <div class="calendar-grid" id="calendar-grid">
+            <!-- Generat din JS -->
+          </div>
+        </div>
       </div>
-      <button class="primary" id="addBtn">Adaugă</button>
-    </div>
 
-    <hr/>
-    <div style="font-size:13px; opacity:.9;">
-      <div><strong>Casete zilnice</strong></div>
-      <label><input type="checkbox" id="bibleChk"> Citirea Bibliei</label>
-      <label><input type="checkbox" id="textChk"> Textul zilei</label>
-    </div>
+      <!-- Widget 2: Media -->
+      <div class="widget" id="widget-1">
+        <div class="media-card">
+          <div class="media-buttons">
+            <a href="https://music.youtube.com" target="_blank" class="media-item">
+              <div class="icon-circle yt-music">&#9654;</div>
+              <span>YouTube Music</span>
+            </a>
+            <div class="media-item" onclick="alert('Aici poți adăuga o altă aplicație media (ex: Spotify).')">
+              <div class="icon-circle add-media">+</div>
+              <span>Alta aplicație media</span>
+            </div>
+          </div>
+        </div>
+      </div>
 
-    <hr/>
-    <div style="font-size:13px; opacity:.9;">
-      <div><strong>Despre</strong></div>
-      <div class="small">Aplicație locală. Setările și activitățile se păstrează în browserul tău.</div>
     </div>
   </div>
 
-  <header>
-    <h1>Family Calendar</h1>
-    <p id="todayLabel"></p>
-  </header>
+  <!-- Puncte navigare widget dreapta -->
+  <div class="dots-right" id="widget-dots">
+    <div class="dot active" onclick="switchWidget(0)"></div>
+    <div class="dot" onclick="switchWidget(1)"></div>
+  </div>
 
-  <main class="container" id="mainContent">
-    <div class="daily-checks" id="dailyChecksRow">
-      <label><input type="checkbox" id="bibleTop"> Citirea Bibliei</label>
-      <label><input type="checkbox" id="textTop"> Textul zilei</label>
-    </div>
+  <!-- Buton editare (creion) -->
+  <div class="bottom-controls">
+    <button class="icon-btn" title="Schimbă widgetul" onclick="toggleWidget()">&#9998;</button>
+  </div>
 
-    <h2>Astăzi</h2>
-    <div id="todayList" class="list"></div>
-
-    <div class="preview" id="weekPreview">
-      <h2>Săptămâna aceasta</h2>
-      <div id="weekGrid"></div>
-    </div>
-
-    <div class="done-section" id="doneSection" style="margin-top:18px;">
-      <h3>Activități finalizate</h3>
-      <div id="doneList"></div>
-    </div>
-  </main>
-
-  <footer>Family Calendar — local</footer>
-
-<script>
-/* ======== Data model & persistence ======== */
-const STORAGE_KEY = 'family_calendar_v3';
-let events = [];      // active events (not done)
-let doneEvents = [];  // finished
-let settings = { themeLight:false, bible:false, text:false };
-
-/* helpers */
-function uid(){ return 'id'+Math.random().toString(36).slice(2,9); }
-function isoDate(d){ return new Date(d.getFullYear(),d.getMonth(),d.getDate()).toISOString().split('T')[0]; }
-function nowISO(){ return new Date().toISOString(); }
-function isSameDayISO(isoA, isoB){
-  return isoA.split('T')[0] === isoB.split('T')[0];
-}
-function todayDateISO(){ return new Date().toISOString().split('T')[0]; }
-
-/* save / load */
-function saveAll(){
-  const payload = { events, doneEvents, settings, savedAt: nowISO() };
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
-}
-function loadAll(){
-  const raw = localStorage.getItem(STORAGE_KEY);
-  if(!raw) return;
-  try{
-    const parsed = JSON.parse(raw);
-    events = parsed.events || [];
-    doneEvents = parsed.doneEvents || [];
-    settings = Object.assign(settings, parsed.settings || {});
-    // apply theme & daily checks
-    if(settings.themeLight) document.body.classList.add('light');
-    document.getElementById('bibleTop').checked = settings.bible;
-    document.getElementById('textTop').checked = settings.text;
-    document.getElementById('bibleChk').checked = settings.bible;
-    document.getElementById('textChk').checked = settings.text;
-  }catch(e){ console.warn('load error', e); }
-}
-
-/* ======== UI element creation ======== */
-function makeEventEl(ev){
-  const wrapper = document.createElement('div');
-  wrapper.className = 'event ' + (ev.members ? ev.members.join(' ') : '');
-  if(ev.done) wrapper.classList.add('done');
-  wrapper.dataset.id = ev.id;
-  wrapper.dataset.datetime = ev.datetime;
-
-  const left = document.createElement('div'); left.className='left';
-  const title = document.createElement('div'); title.className='title'; title.textContent = ev.title;
-  const meta = document.createElement('div'); meta.className='meta';
-  // format date/time for display
-  const d = new Date(ev.datetime);
-  const dateStr = d.toISOString().split('T')[0];
-  const timeStr = d.toLocaleTimeString('ro-RO',{hour:'2-digit',minute:'2-digit'});
-  meta.textContent = `${dateStr} — ${timeStr} — ${ev.members.join(', ')}`;
-  left.appendChild(title); left.appendChild(meta);
-
-  const actions = document.createElement('div'); actions.className='actions';
-  const doneBtn = document.createElement('button'); doneBtn.innerHTML = '✅'; doneBtn.title='Marchează ca terminat';
-  const delBtn = document.createElement('button'); delBtn.innerHTML='❌'; delBtn.title='Șterge';
-  actions.appendChild(doneBtn); actions.appendChild(delBtn);
-
-  doneBtn.addEventListener('click', ()=> markDone(ev.id));
-  delBtn.addEventListener('click', ()=> removeEvent(ev.id));
-
-  wrapper.appendChild(left); wrapper.appendChild(actions);
-  return wrapper;
-}
-
-/* ======== Rendering ======== */
-function renderAll(){
-  renderToday();
-  renderWeek();
-  renderDone();
-  saveAll();
-}
-
-function renderToday(){
-  const today = todayDateISO();
-  const container = document.getElementById('todayList'); container.innerHTML = '';
-  // sort events by datetime
-  const todays = events.filter(e => e.datetime.split('T')[0] === today).sort((a,b)=> new Date(a.datetime) - new Date(b.datetime));
-  todays.forEach(ev=> container.appendChild(makeEventEl(ev)));
-  // attach styling for done items if any inside events (shouldn't be)
-}
-function renderWeek(){
-  const grid = document.getElementById('weekGrid'); grid.innerHTML = '';
-  const now = new Date();
-  // show 7 columns (Mon-Sun style starting today)
-  for(let i=0;i<7;i++){
-    const day = new Date(); day.setDate(now.getDate()+i);
-    const iso = day.toISOString().split('T')[0];
-    const col = document.createElement('div'); col.style.marginBottom='12px';
-    const header = document.createElement('div'); header.style.fontWeight='700'; header.style.marginBottom='6px';
-    header.textContent = day.toLocaleDateString('ro-RO',{weekday:'short', day:'numeric'});
-    col.appendChild(header);
-    const dayEvents = events.filter(e => e.datetime.split('T')[0] === iso).sort((a,b)=> new Date(a.datetime) - new Date(b.datetime));
-    dayEvents.forEach(ev => col.appendChild(makeEventEl(ev)));
-    grid.appendChild(col);
-  }
-}
-function renderDone(){
-  const container = document.getElementById('doneList'); container.innerHTML = '';
-  // sort done by completed datetime (we stored as datetime originally) ascending
-  const sorted = doneEvents.slice().sort((a,b)=> new Date(a.datetime) - new Date(b.datetime));
-  sorted.forEach(ev=>{
-    const el = makeEventEl(ev);
-    el.classList.add('done');
-    // change action: keep delete only
-    const actions = el.querySelector('.actions');
-    actions.innerHTML = '<button class="delete-only">❌</button>';
-    actions.querySelector('.delete-only').addEventListener('click', ()=> removeDone(ev.id));
-    container.appendChild(el);
-  });
-}
-
-/* ======== Operations ======== */
-function addNewEvent({title, datetime, members}){
-  const id = uid();
-  const ev = { id, title, datetime, members, done:false };
-  events.push(ev);
-  sortAndRenderAll();
-}
-function markDone(id){
-  // find in events
-  const i = events.findIndex(e=>e.id===id);
-  if(i===-1) return;
-  const ev = events.splice(i,1)[0];
-  ev.done = true;
-  doneEvents.unshift(ev);
-  sortAndRenderAll();
-  // confetti check: if no active today events left but some done today -> launch
-  setTimeout(checkConfetti, 120);
-}
-function removeEvent(id){
-  events = events.filter(e=>e.id!==id);
-  sortAndRenderAll();
-}
-function removeDone(id){
-  doneEvents = doneEvents.filter(e=>e.id!==id);
-  saveAll(); renderDone();
-}
-function sortAndRenderAll(){
-  // sort events array by datetime
-  events.sort((a,b)=> new Date(a.datetime) - new Date(b.datetime));
-  renderAll();
-}
-
-/* ======== Confetti realistic ======== */
-function launchConfetti(){
-  const colors = ['#f87171','#facc15','#4ade80','#60a5fa','#c084fc','#f472b6','#ffb84d','#ffd166'];
-  const count = 80;
-  for(let i=0;i<count;i++){
-    const el = document.createElement('div'); el.className='confetti';
-    const w = Math.random()*10 + 6; const h = Math.random()*6 + 6;
-    el.style.width = w+'px'; el.style.height = h+'px';
-    el.style.left = Math.random()*window.innerWidth + 'px';
-    el.style.background = colors[Math.floor(Math.random()*colors.length)];
-    el.style.opacity = 0.95; el.style.borderRadius = Math.random()>0.6 ? '50%' : '2px';
-    document.body.appendChild(el);
-    const totalDur = 2500 + Math.random()*1800;
-    const rotate = (Math.random()*720) + 180;
-    const xOffset = (Math.random()-0.5) * (window.innerWidth * 0.4);
-    const endY = window.innerHeight + 50 + Math.random()*200;
-    const startX = parseFloat(el.style.left);
-    const endX = Math.min(Math.max(startX + xOffset, -100), window.innerWidth+100);
-    el.animate([
-      { transform:`translate(0,0) rotate(0deg)`, opacity:1 },
-      { transform:`translate(${(endX-startX)}px, ${endY}px) rotate(${rotate}deg)`, opacity:0.9 }
-    ], { duration: totalDur, easing: 'cubic-bezier(.17,.67,.3,1)' });
-    setTimeout(()=>el.remove(), totalDur+50);
-  }
-}
-function checkConfetti(){
-  const today = todayDateISO();
-  const activeTodayCount = events.filter(e=>e.datetime.split('T')[0]===today).length;
-  const doneTodayCount = doneEvents.filter(e=>e.datetime.split('T')[0]===today).length;
-  // play confetti when there are no active events today AND at least one done today
-  if(activeTodayCount===0 && doneTodayCount>0) launchConfetti();
-}
-
-/* ======== UI wiring ======== */
-document.getElementById('openMenu').addEventListener('click', ()=> document.getElementById('panel').classList.toggle('open'));
-document.getElementById('showAddBtn').addEventListener('click', ()=> {
-  document.getElementById('addArea').style.display = document.getElementById('addArea').style.display === 'none' ? 'block' : 'none';
-});
-document.getElementById('showDoneBtn').addEventListener('click', ()=> document.getElementById('doneSection').classList.toggle('visible'));
-document.getElementById('toggleWeekBtn').addEventListener('click', ()=> document.getElementById('weekPreview').classList.toggle('visible'));
-document.getElementById('themeBtn').addEventListener('click', ()=> {
-  settings.themeLight = !settings.themeLight;
-  if(settings.themeLight) document.body.classList.add('light'); else document.body.classList.remove('light');
-  saveAll();
-});
-
-/* add event button */
-document.getElementById('addBtn').addEventListener('click', ()=>{
-  const title = document.getElementById('titleInput').value.trim();
-  const dt = document.getElementById('datetimeInput').value;
-  const p1 = document.getElementById('person1').value;
-  const p2 = document.getElementById('person2').value;
-  if(!title || !dt){ alert('Completează titlu și dată/oră'); return; }
-  const members = (p2 && p2 !== p1) ? [p1,p2] : [p1];
-  addNewEvent({ title, datetime: dt, members });
-  document.getElementById('titleInput').value=''; document.getElementById('datetimeInput').value=''; document.getElementById('person2').value='';
-  saveAll();
-});
-
-/* daily checks tie to settings */
-['bibleTop','textTop','bibleChk','textChk'].forEach(id=>{
-  const el = document.getElementById(id);
-  if(!el) return;
-  el.addEventListener('change', ()=>{
-    // mirror states across both display checkboxes
-    const bible = document.getElementById('bibleTop').checked || document.getElementById('bibleChk').checked;
-    const text = document.getElementById('textTop').checked || document.getElementById('textChk').checked;
-    document.getElementById('bibleTop').checked = document.getElementById('bibleChk').checked = bible;
-    document.getElementById('textTop').checked = document.getElementById('textChk').checked = text;
-    settings.bible = bible; settings.text = text;
-    saveAll();
-  });
-});
-
-/* ======== Reset daily checks at midnight ======== */
-function scheduleDailyReset(){
-  const now = new Date();
-  const msUntilMidnight = new Date(now.getFullYear(), now.getMonth(), now.getDate()+1, 0,0,0) - now;
-  setTimeout(()=>{
-    settings.bible = false; settings.text = false;
-    document.getElementById('bibleTop').checked = document.getElementById('bibleChk').checked = false;
-    document.getElementById('textTop').checked = document.getElementById('textChk').checked = false;
-    saveAll();
-    scheduleDailyReset();
-  }, msUntilMidnight + 200); // small buffer
-}
-scheduleDailyReset();
-
-/* ======== Remove / mark functions that also save/render ======== */
-// already implemented above: markDone, removeEvent, removeDone
-
-/* ======== Load on start ======== */
-document.getElementById('todayLabel').textContent = new Date().toLocaleDateString('ro-RO',{ weekday:'long', day:'numeric', month:'long', year:'numeric' });
-loadAll();
-sortAndRenderAll();
-
-/* expose for debugging (optional) */
-window._fc = { events, doneEvents, settings, saveAll, renderAll };
-</script>
-</body>
-</html>
+  <!--
